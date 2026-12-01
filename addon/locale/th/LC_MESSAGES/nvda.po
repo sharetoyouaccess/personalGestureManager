@@ -711,3 +711,9 @@ msgstr "ผู้พัฒนา: {a}"
 msgid "Other"
 msgstr "อื่นๆ"
 
+
+msgid "no overrides"
+msgstr "ไม่มีคำสั่งที่มีคำสั่งหนึ่งชนะ"
+
+msgid "none depend on focus"
+msgstr "ไม่มีคำสั่งที่ขึ้นอยู่กับตำแหน่งโฟกัส"

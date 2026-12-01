@@ -535,8 +535,10 @@ class ManagerDialog(wx.Dialog):
 			self._showPage(page)
 			wx.CallAfter(self.selectPage, page)
 			# NVDA reads the window name itself; the details are with NVDA+T (see statusText).
-			if announce and page == PAGE_CONFLICTS:
-				wx.CallAfter(self._announceConflicts)
+			# On opening the manager window, always say how many conflicts, overrides and
+			# depends-on-focus commands there are, whichever tab is shown first.
+			if announce:
+				wx.CallAfter(self._announceOnOpen)
 		except Exception:
 			self._closed = True  # pending timers do nothing
 			self.Destroy()  # never leave a hidden, half-built window behind
@@ -802,6 +804,35 @@ class ManagerDialog(wx.Dialog):
 			if self._closed:
 				return
 			text = self._sharedSummary()
+		except RuntimeError:  # dialog already destroyed
+			return
+		if text:
+			self._speakAfterFocus(text)
+
+	def _openingSummary(self):
+		"""Spoken when the manager opens: conflicts, overrides and depends-on-focus counts,
+		each said even when zero, so the user hears the full picture right away."""
+		n, o, x = (len(self._addonShared(k)) for k in CONF_KINDS)
+		parts = [
+			_("No conflicts between add-ons") if not n
+			else _("1 conflict between add-ons") if n == 1
+			else _("{n} conflicts between add-ons").format(n=n),
+			_("no overrides") if not o
+			else _("1 override") if o == 1
+			else _("{n} overrides").format(n=o),
+			_("none depend on focus") if not x
+			else _("1 depends on focus") if x == 1
+			else _("{n} depend on focus").format(n=x),
+		]
+		return ", ".join(parts) + "."
+
+	def _announceOnOpen(self):
+		"""On opening the manager window: say how many conflicts, overrides and depends-on-focus
+		commands there are, whichever tab opens first."""
+		try:
+			if self._closed:
+				return
+			text = self._openingSummary()
 		except RuntimeError:  # dialog already destroyed
 			return
 		if text:

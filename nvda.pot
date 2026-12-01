@@ -710,3 +710,9 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
+
+msgid "no overrides"
+msgstr ""
+
+msgid "none depend on focus"
+msgstr ""

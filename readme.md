@@ -2,8 +2,8 @@
 
 * Author: Peem Narkkhwan
 * Contact: sharetoyouaccess@gmail.com
-* Version: 2026.11.09
-* Compatible with: NVDA 2026.1 and later (last tested with NVDA 2026.3)
+* Version: 2026.12.01
+* Compatible with: NVDA 2026.1 and later (last tested with NVDA 2026.4)
 
 ## 1. Introduction
 
@@ -77,7 +77,7 @@ The window has five tabs:
 
 Press Ctrl+Tab or Ctrl+Shift+Tab to move to the next or previous tab, or Ctrl+1 to Ctrl+5 to go to a tab directly. NVDA announces the name of the tab, followed by its first control.
 
-When you arrive at the Conflicts tab, NVDA tells you how many gestures involving add-ons are shared, by type: conflicts first, then overrides and those that depend on focus, for example "3 conflicts between add-ons, 2 overrides, 1 depends on focus". Types with none are left out, and nothing is announced when no gesture is shared.
+As soon as the window opens, NVDA tells you how many gestures involving add-ons are shared, for all three types at once: conflicts first, then overrides and those that depend on focus, for example "3 conflicts between add-ons, 2 overrides, 1 depends on focus", or "No conflicts between add-ons, no overrides, none depend on focus" when nothing is shared. The same count is announced again whenever you move to the Conflicts tab, but there types with none are left out.
 
 ### Keyboard Shortcuts in the Window
 
@@ -134,6 +134,8 @@ Use this tab to review and change gestures.
 ### 4.2 Reading the List
 
 Each row gives the command name and its gestures. Commands without a gesture show "No gesture". If one of its gestures is also used by another command, the row also says "Gesture conflict". When all add-ons are shown, each row ends with the name of the add-on.
+
+Gestures are listed in full, including those that an add-on binds at run time or that it attaches to an NVDA core class (for example BrowserNav, which adds many of its commands onto NVDA's browse-mode class). Each command is credited to the add-on that wrote the script, so filtering by an add-on name shows every one of its commands.
 
 ### 4.3 Adjusting the Gestures of a Command
 

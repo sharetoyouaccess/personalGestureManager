@@ -120,7 +120,10 @@ class T(unittest.TestCase):
 	def test_open(self):
 		d = self.d
 		self.assertEqual(d.book.pages, ["Commands by add-on", "Conflicts", "Statistics", "Gesture tester", "Guides for NVDA and add-ons"])
-		self.assertEqual(SPOKEN, [])  # opening: NVDA reads the window name, nothing more
+		# On opening, the full picture is announced: counts of conflicts, overrides and depends-on-focus,
+		# each said even when zero, so the user hears the whole state at once.
+		self.assertEqual(SPOKEN, ["2 conflicts between add-ons, no overrides, none depend on focus."])
+		SPOKEN.clear()
 		self.assertIs(fakewx.FOCUS[0], d.cmdAddon)  # starts at the first control of the page
 		# lazy tabs: only the visible tab is built when the window opens
 		self.assertEqual(d.statsList.rows, []); self.assertEqual(d.confList.rows, [])

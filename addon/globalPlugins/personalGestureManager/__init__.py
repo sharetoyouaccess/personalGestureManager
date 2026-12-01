@@ -199,7 +199,11 @@ def collectCommands(focus=None):
 	for category, scripts in mappings.items():
 		for displayName, info in scripts.items():
 			cls = info.cls
-			name, summary = addonForModule(cls.__module__)
+			# Attribute each command to the add-on that wrote its script, not to the module where the
+			# holding class lives. BrowserNav (and a few other add-ons) attach their scripts onto
+			# NVDA's BrowseModeTreeInterceptor with setattr; looking only at cls.__module__ would
+			# hide those scripts under NVDA core.
+			name, summary = _resolveAddon(cls, info.scriptName)
 			out.append(core.Command(
 				core.scriptKey(cls, info.scriptName), displayName, category, name, summary,
 				cls.__module__, cls.__name__, info.scriptName, info.gestures))
@@ -212,8 +216,81 @@ def collectCommands(focus=None):
 		objs.append(globalCommands.commands)
 	except Exception:
 		pass
-	out.extend(_undocumentedCommands([o for o in objs if o is not None], known))
+	live = [o for o in objs if o is not None]
+	_augmentRuntimeGestures(out, live)
+	out.extend(_undocumentedCommands(live, known))
 	return out
+
+
+def _augmentRuntimeGestures(commands, objs):
+	"""Add gestures that running instances bind at run time (bindGesture) to each command that NVDA's
+	own mapping did not already list. Some add-ons (e.g. BrowserNav) attach keys this way for
+	documented scripts, so their Commands-by-add-on row would otherwise be incomplete."""
+	if not commands:
+		return
+	byScript = {}
+	for c in commands:
+		byScript.setdefault((c.className, c.scriptName), []).append(c)
+	for o in objs:
+		gmap = getattr(o, "_gestureMap", None)
+		if not isinstance(gmap, dict):
+			continue
+		cls = type(o)
+		for gid, func in list(gmap.items()):
+			fname = getattr(func, "__name__", "")
+			if not fname.startswith("script_"):
+				continue
+			sname = fname[7:]
+			if not getattr(func, "__doc__", None):
+				continue  # undocumented commands are handled separately
+			try:
+				dcls = core.definingClass(cls, sname)
+			except Exception:
+				continue
+			matches = byScript.get((dcls.__name__, sname))
+			if not matches:
+				continue
+			try:
+				ngid = inputCore.normalizeGestureIdentifier(gid)
+			except Exception:
+				ngid = gid
+			for c in matches:
+				if c.module != dcls.__module__:
+					continue
+				if ngid in c.gestures:
+					continue
+				if _isUnbound(ngid, cls, sname):
+					continue
+				c.gestures.append(ngid)
+
+
+def _scriptOwnerModule(cls, scriptName):
+	"""Module where the script function was defined, not where it is attached. Some add-ons
+	(e.g. BrowserNav) set script_X on an NVDA core class with setattr; the add-on is identified
+	by the function itself, not by the class it decorates."""
+	attr = "script_" + scriptName
+	for c in getattr(cls, "__mro__", (cls,)):
+		func = vars(c).get(attr)
+		if func is None:
+			continue
+		inner = getattr(func, "__func__", func)
+		mod = getattr(inner, "__module__", None) or getattr(func, "__module__", None)
+		if mod:
+			return mod
+	return None
+
+
+def _resolveAddon(cls, scriptName):
+	"""(addon name, summary) for a script. Prefer the module that defined the script, so an
+	add-on that attaches scripts to an NVDA core class (BrowserNav etc.) still gets credit.
+	If that module is outside any add-on (a helper, a test harness, NVDA core itself),
+	fall back to the class's own module."""
+	scriptMod = _scriptOwnerModule(cls, scriptName)
+	if scriptMod and scriptMod != cls.__module__:
+		name, summary = addonForModule(scriptMod)
+		if name:
+			return name, summary
+	return addonForModule(cls.__module__)
 
 
 def _isUnbound(gid, cls, scriptName=None):
@@ -250,7 +327,7 @@ def _undocumentedCommands(objs, known):
 			cls = core.definingClass(type(o), sname)
 			c = found.get(key)
 			if c is None:
-				addon, summary = addonForModule(cls.__module__)
+				addon, summary = _resolveAddon(cls, sname)
 				c = found[key] = core.Command(key, sname, _("Commands without a description"), addon, summary,
 					cls.__module__, cls.__name__, sname, [], documented=False)
 			if gid not in c.gestures and not _isUnbound(gid, type(o), sname):
@@ -768,7 +845,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			key, addon = _keyCache[(cls, sname)]
 		except KeyError:
 			key = core.scriptKey(cls, sname)
-			addon = addonForModule(core.definingClass(cls, sname).__module__)[0]
+			# Follow the function's own module (same rule as collectCommands) so usage statistics
+			# of scripts injected with setattr on an NVDA core class are credited to the add-on
+			# that wrote them, not to NVDA core.
+			dcls = core.definingClass(cls, sname)
+			addon = _resolveAddon(dcls, sname)[0]
 			_keyCache[(cls, sname)] = (key, addon)
 		cat = getattr(func, "category", None) or getattr(owner, "scriptCategory", None)
 		self.stats.record(key, _firstLine(desc, sname), addon, cat)
