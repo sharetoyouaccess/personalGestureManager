@@ -1,9 +1,9 @@
-# Personal Gesture Manager
+   # Personal Gesture Manager
 
 * Author: Peem Narkkhwan
 * Contact: sharetoyouaccess@gmail.com
 * Version: 2026.12.01
-* Compatible with: NVDA 2026.1 and later (last tested with NVDA 2026.4)
+* Compatible with: NVDA 2026.1 and later (last tested with NVDA 2026.3)
 
 ## 1. Introduction
 
@@ -267,3 +267,4 @@ The quick guide opens in NVDA's message window. Read it with the arrow keys, and
 * The Escape key cannot be tested, because it is used to stop testing.
 * The add-on cannot be used on secure screens, such as the Windows sign-in screen.
 * Some commands of the same add-on cannot share a key. In that case, giving the key to another command always moves it, and NVDA tells you so before you confirm.
+      
